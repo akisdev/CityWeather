@@ -1,1 +1,85 @@
+CityWeather
 
+
+A C# .NET 8 REST API that stores local city information and enriches it with country and weather data using external APIs (REST Countries & OpenWeatherMap).
+As a testing environment it also has swagger enabled for easier acces to all the API calls and structures.
+
+Features
+
+
+- CRUD operations for cities:
+- **Add City**: Name, State, Country, Tourist Rating, Date Established, Estimated Population.
+- **Update City**: Update Tourist Rating, Date Established, Estimated Population by city ID.
+- **Delete City**: Delete city by city ID.
+- **Search City**: Search by city name and get enriched data including country codes, currency, and weather.
+
+
+- Integration with external APIs:
+- REST Countries API for country information.
+- OpenWeatherMap API for current weather of the city.
+
+
+- SQL Database (local MDF file) for storing city data.
+- Automatic creation of `C:\Data` folder and copy of `db.mdf` file on first run.
+- Unit tests using xUnit and Moq.
+- Modern architecture with services, repositories, DTOs, and dependency injection.
+- EF Core used for data access, supporting migrations and database updates.
+
+CALL EXAMPLE
+
+GET https://{HOSTNAME:PORT}/CityWeather/search?name=Bucharest
+RETURN 
+[{
+   "cityId": 3,
+   "name": "Bucharest",
+   "state": "Bucharest",
+   "country": "Romania",
+   "touristRating": 5,
+   "dateEstablished": "2025-10-22T01:01:01.292",
+   "estimatedPopulation": 890302,
+   "countryCode2": "RO",
+   "countryCode3": "ROU",
+   "currencyCode": "RON",
+   "weather":    {
+      "coord":       {
+         "lon": 26.1063,
+         "lat": 44.4323
+      },
+      "weather": [      {
+         "id": 800,
+         "main": "Clear",
+         "description": "clear sky",
+         "icon": "01d"
+      }],
+      "base": "stations",
+      "main":       {
+         "temp": 289.87,
+         "feels_like": 289.22,
+         "temp_min": 289.16,
+         "temp_max": 290.37,
+         "pressure": 1013,
+         "humidity": 62,
+         "sea_level": 1013,
+         "grnd_level": 1003
+      },
+      "visibility": 10000,
+      "wind":       {
+         "speed": 1.03,
+         "deg": 0,
+         "gust": 0
+      },
+      "clouds": {"all": 0},
+      "dt": 1761124813,
+      "sys":       {
+         "type": 2,
+         "id": 2037828,
+         "country": "RO",
+         "sunrise": 1761107962,
+         "sunset": 1761146425
+      },
+      "timezone": 10800,
+      "id": 683506,
+      "name": "Bucharest",
+      "cod": 200
+   }
+}]
