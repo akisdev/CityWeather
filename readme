@@ -8,10 +8,10 @@ Features
 
 
 - CRUD operations for cities:
-- **Add City**: Name, State, Country, Tourist Rating, Date Established, Estimated Population.
-- **Update City**: Update Tourist Rating, Date Established, Estimated Population by city ID.
-- **Delete City**: Delete city by city ID.
-- **Search City**: Search by city name and get enriched data including country codes, currency, and weather.
+- Add City: Name, State, Country, Tourist Rating, Date Established, Estimated Population.
+- Update City: Update Tourist Rating, Date Established, Estimated Population by city ID.
+- Delete City: Delete city by city ID.
+- Search City: Search by city name and get enriched data including country codes, currency, and weather.
 
 
 - Integration with external APIs:
