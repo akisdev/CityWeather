@@ -1,6 +1,8 @@
 ﻿using CityWeather.Controllers;
 using CityWeather.Data;
 using CityWeather.Models;
+using CityWeather.Repositories;
+using CityWeather.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -10,15 +12,14 @@ using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Json;
-using System.Threading;
 using System.Threading.Tasks;
 using Xunit;
 
-
-public class CityWeatherControllerTests
+public class CityWeatherTest
 {
-    private CityWeatherController _controller;
-    private AppDbContext _context;
+    private readonly CityWeatherController _controller;
+    private readonly AppDbContext _context;
+
     private AppDbContext GetInMemoryDbContext()
     {
         var options = new DbContextOptionsBuilder<AppDbContext>()
@@ -39,34 +40,13 @@ public class CityWeatherControllerTests
         context.SaveChanges();
         return context;
     }
-    public CityWeatherControllerTests()
-    {
-        // In-memory DB
-        var options = new DbContextOptionsBuilder<AppDbContext>()
-            .UseInMemoryDatabase(databaseName: "CityWeatherTestDb")
-            .Options;
-        _context = new AppDbContext(options);
 
-        // Add sample data
-        _context.Cities.Add(new City { CityId = 42, Name = "Targoviste", Country = "Romania", State = "Dambovita", TouristRating = 5 });
-        _context.SaveChanges();
+    public CityWeatherTest()
+    {
+        _context = GetInMemoryDbContext();
 
         var logger = Mock.Of<ILogger<CityWeatherController>>();
-        var httpClient = new HttpClient(); // Can be mocked if needed
-        var config = new AppConfig
-        {
-            RestCountries = new RestCountriesConfig { BaseUrl = "https://restcountries.com/v3.1/name/" },
-            OpenWeather = new OpenWeatherConfig { BaseUrl = "https://api.openweathermap.org/data/2.5/weather", ApiKey = "6ddff0d93bde46bcac3ec44a5248c15b" }
-        };
-
-        _controller = new CityWeatherController(_context, logger, httpClient, config);
-    }
-
-    [Fact]
-    public async Task SearchCity_ReturnsCity_WhenCityExists()
-    {
-        var context = GetInMemoryDbContext();
-        var mockLogger = new Mock<ILogger<CityWeatherController>>();
+        var repo = new CityWeatherRepository(_context);
 
         var handler = new MockHttpMessageHandler(new HttpResponseMessage
         {
@@ -77,7 +57,9 @@ public class CityWeatherControllerTests
                 {
                     cca2 = "RO",
                     cca3 = "ROU",
-                    currencies = new Dictionary<string, Currency> { { "RON", new Currency { name = "Romanian Leu", symbol = "lei" } } }
+                    currencies = new Dictionary<string, Currency> {
+                        { "RON", new Currency { name = "Romanian Leu", symbol = "lei" } }
+                    }
                 }
             })
         });
@@ -87,14 +69,25 @@ public class CityWeatherControllerTests
         var config = new AppConfig
         {
             RestCountries = new RestCountriesConfig { BaseUrl = "https://restcountries.com/v3.1/name/" },
-            OpenWeather = new OpenWeatherConfig { BaseUrl = "https://api.openweathermap.org/data/2.5/weather", ApiKey = "6ddff0d93bde46bcac3ec44a5248c15b" }
+            OpenWeather = new OpenWeatherConfig
+            {
+                BaseUrl = "https://api.openweathermap.org/data/2.5/weather",
+                ApiKey = "6ddff0d93bde46bcac3ec44a5248c15b"
+            }
         };
 
-        var controller = new CityWeatherController(context, mockLogger.Object, httpClient, config);
+        var serviceLogger = Mock.Of<ILogger<CityWeatherService>>();
+        var service = new CityWeatherService(repo, httpClient, config, serviceLogger);
 
-        var result = await controller.SearchCity("Bucharest");
+        _controller = new CityWeatherController(service, logger);
+    }
 
-        var okResult = Assert.IsType<OkObjectResult>(result.Result);
+    [Fact]
+    public async Task SearchCity_ReturnsCity_WhenCityExists()
+    {
+        var result = await _controller.SearchCity("Bucharest");
+
+        var okResult = Assert.IsType<OkObjectResult>(result);
         var cities = Assert.IsAssignableFrom<List<CitySearchResult>>(okResult.Value);
         Assert.Single(cities);
         Assert.Equal("Bucharest", cities.First().Name);
